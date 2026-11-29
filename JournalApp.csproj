@@ -13,20 +13,21 @@
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsPackageType>MSIX</WindowsPackageType>
-    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
-    <PackageCertificateKeyFile>JournalAppDevKey.pfx</PackageCertificateKeyFile>
+    <!-- Read optional cert password from environment or CLI (-p:PackageCertificatePassword=...) -->
+    <PackageCertificatePassword Condition="'$(PackageCertificatePassword)' == '' and '$(JOURNALAPP_CERT_PASSWORD)' != ''">$(JOURNALAPP_CERT_PASSWORD)</PackageCertificatePassword>
+    <AppxPackageSigningEnabled Condition="Exists('JournalAppDevKey.pfx') and '$(PackageCertificatePassword)' != ''">true</AppxPackageSigningEnabled>
+    <AppxPackageSigningEnabled Condition="!Exists('JournalAppDevKey.pfx') or '$(PackageCertificatePassword)' == ''">false</AppxPackageSigningEnabled>
+    <PackageCertificateKeyFile Condition="Exists('JournalAppDevKey.pfx')">JournalAppDevKey.pfx</PackageCertificateKeyFile>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>annotations</Nullable>
     <PublishTrimmed>false</PublishTrimmed>
     <JsonSerializerIsReflectionDisabledByDefault>false</JsonSerializerIsReflectionDisabledByDefault>
-    <!-- Provide certificate password for both Debug (dotnet run) and Release builds -->
-    <PackageCertificatePassword>ShadowBikash#2536</PackageCertificatePassword>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="JournalAppDevKey.cer">
+    <Content Include="JournalAppDevKey.cer" Condition="Exists('JournalAppDevKey.cer')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Assets\SplashScreen.scale-200.png">

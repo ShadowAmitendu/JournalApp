@@ -56,3 +56,8 @@ Generated\ Files/
 # Local installation packages
 Installation/
 Installation.zip
+
+# Signing certificates and local MSBuild overrides (never commit private keys)
+*.pfx
+Directory.Build.props.user
+*.csproj.user

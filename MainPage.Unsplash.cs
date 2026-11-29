@@ -97,10 +97,39 @@ namespace JournalApp
             }
         }
 
+        /// <summary>
+        /// Resolves the Unsplash Access Key from Settings UI, persisted app settings, or the UNSPLASH_ACCESS_KEY environment variable.
+        /// </summary>
+        private string GetUnsplashApiKey()
+        {
+            string apiKey = UnsplashTokenPasswordBox?.Password?.Trim();
+            if (string.IsNullOrEmpty(apiKey))
+            {
+                apiKey = GetSetting("UnsplashAccessKey");
+            }
+            if (string.IsNullOrEmpty(apiKey))
+            {
+                apiKey = Environment.GetEnvironmentVariable("UNSPLASH_ACCESS_KEY")?.Trim();
+            }
+            return apiKey;
+        }
+
         private async void PerformUnsplashSearch()
         {
             string query = UnsplashSearchTextBox.Text?.Trim();
             if (string.IsNullOrEmpty(query)) return;
+
+            string apiKey = GetUnsplashApiKey();
+            if (string.IsNullOrEmpty(apiKey))
+            {
+                UnsplashResultsGridView.ItemsSource = null;
+                if (UnsplashErrorTextBlock != null)
+                {
+                    UnsplashErrorTextBlock.Text = "Please add your Unsplash Access Key in Settings (or set the UNSPLASH_ACCESS_KEY environment variable) to search photos.";
+                    UnsplashErrorTextBlock.Visibility = Visibility.Visible;
+                }
+                return;
+            }
 
             UnsplashProgressRing.Visibility = Visibility.Visible;
             UnsplashProgressRing.IsActive = true;
@@ -113,18 +142,6 @@ namespace JournalApp
 
             try
             {
-                string apiKey = UnsplashTokenPasswordBox?.Password?.Trim();
-                if (string.IsNullOrEmpty(apiKey))
-                {
-                    apiKey = GetSetting("UnsplashAccessKey");
-                }
-                
-                // Fallback to a demo developer key
-                if (string.IsNullOrEmpty(apiKey))
-                {
-                    apiKey = "DFCwWNM7UGoROD84mWytKM5lZdNbAhulz6_lYPJui7g"; 
-                }
-
                 // Official Search Endpoint: GET /search/photos
                 string url = $"https://api.unsplash.com/search/photos?query={Uri.EscapeDataString(query)}&per_page=30";
                 
@@ -250,18 +267,13 @@ namespace JournalApp
                 ShowStatusMessage("Downloading Unsplash banner...");
 
                 // Retrieve api key for download tracking
-                string apiKey = UnsplashTokenPasswordBox?.Password?.Trim();
-                if (string.IsNullOrEmpty(apiKey))
-                {
-                    apiKey = GetSetting("UnsplashAccessKey");
-                }
-                if (string.IsNullOrEmpty(apiKey))
-                {
-                    apiKey = "L-m_xJkH8Z5_2Wv-34e8H9hD3y8U-48hU438e83u"; 
-                }
+                string apiKey = GetUnsplashApiKey();
 
                 // Trigger download event in the background as required by Unsplash API guidelines
-                _ = TrackUnsplashDownloadAsync(result.Id, result.DownloadTrackUrl, apiKey);
+                if (!string.IsNullOrEmpty(apiKey))
+                {
+                    _ = TrackUnsplashDownloadAsync(result.Id, result.DownloadTrackUrl, apiKey);
+                }
 
                 try
                 {
